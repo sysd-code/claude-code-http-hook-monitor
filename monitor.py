@@ -25,7 +25,6 @@ PORT = CONFIG.get("port", 58080)
 # State definitions
 # ---------------------------------------------------------------------------
 
-# status -> (label text, color)
 STATUS_DEF = {
     "waiting":    ("○ 入力待ち",    "#888888"),
     "working":    ("● 作業中",      "#22aa22"),
@@ -35,7 +34,6 @@ STATUS_DEF = {
 }
 
 def event_to_state(data: dict) -> tuple[str, str] | None:
-    """Return (status, detail) or None to ignore the event."""
     event = data.get("hook_event_name", "")
     tool_name = data.get("tool_name", "")
     tool_input = data.get("tool_input") or {}
@@ -62,7 +60,7 @@ def event_to_state(data: dict) -> tuple[str, str] | None:
             return None
 
 # ---------------------------------------------------------------------------
-# HTTP server (Flask, background thread)
+# HTTP server
 # ---------------------------------------------------------------------------
 
 flask_app = Flask(__name__)
@@ -78,25 +76,101 @@ def receive_hook():
 
 def start_server(port: int):
     import logging
-    log = logging.getLogger("werkzeug")
-    log.setLevel(logging.ERROR)
+    logging.getLogger("werkzeug").setLevel(logging.ERROR)
     flask_app.run(host="0.0.0.0", port=port, use_reloader=False)
+
+# ---------------------------------------------------------------------------
+# Resizable header
+# ---------------------------------------------------------------------------
+
+class ResizableHeader(tk.Canvas):
+    """Column header that lets the user drag dividers to resize columns."""
+
+    DIVIDER_HIT = 5   # px tolerance for grabbing a divider
+    HEIGHT = 26
+    BG = "#222222"
+    FG = "white"
+    DIVIDER_COLOR = "#555555"
+
+    def __init__(self, parent, col_names: list[str], col_widths: list[int],
+                 on_resize, **kw):
+        super().__init__(parent, height=self.HEIGHT, bg=self.BG,
+                         highlightthickness=0, **kw)
+        self._col_names = col_names
+        self._col_widths = col_widths   # shared mutable list
+        self._on_resize = on_resize
+        self._drag_col: int | None = None
+        self._drag_start_x: int = 0
+        self._drag_start_w: int = 0
+
+        self.bind("<Motion>", self._on_motion)
+        self.bind("<Button-1>", self._on_press)
+        self.bind("<B1-Motion>", self._on_drag)
+        self.bind("<ButtonRelease-1>", self._on_release)
+
+        self.redraw()
+
+    def redraw(self):
+        self.delete("all")
+        x = 0
+        for i, (name, w) in enumerate(zip(self._col_names, self._col_widths)):
+            self.create_text(x + 8, self.HEIGHT // 2, text=name, anchor="w",
+                             fill=self.FG, font=("Consolas", 10, "bold"))
+            x += w
+            self.create_line(x, 0, x, self.HEIGHT, fill=self.DIVIDER_COLOR)
+
+    def _divider_index(self, x: int) -> int | None:
+        cumx = 0
+        for i, w in enumerate(self._col_widths[:-1]):
+            cumx += w
+            if abs(x - cumx) <= self.DIVIDER_HIT:
+                return i
+        return None
+
+    def _on_motion(self, event):
+        cursor = "sb_h_double_arrow" if self._divider_index(event.x) is not None else ""
+        self.configure(cursor=cursor)
+
+    def _on_press(self, event):
+        col = self._divider_index(event.x)
+        if col is not None:
+            self._drag_col = col
+            self._drag_start_x = event.x
+            self._drag_start_w = self._col_widths[col]
+
+    def _on_drag(self, event):
+        if self._drag_col is None:
+            return
+        delta = event.x - self._drag_start_x
+        new_w = max(60, self._drag_start_w + delta)
+        self._col_widths[self._drag_col] = new_w
+        self._on_resize(self._drag_col, new_w)
+        self.redraw()
+
+    def _on_release(self, _event):
+        self._drag_col = None
 
 # ---------------------------------------------------------------------------
 # GUI
 # ---------------------------------------------------------------------------
 
-class MonitorApp:
-    ROW_PAD = 4
-    COL_WIDTHS = (260, 160, 340)  # session_id, status, detail
+COL_NAMES = ["Session ID", "状態", "詳細"]
+COL_WIDTHS = [260, 160, 340]   # mutable, shared with header and rows
+DELETE_COL_W = 72
+ROW_HEIGHT = 28
+BG = "#1a1a1a"
+HEADER_BG = "#222222"
 
+
+class MonitorApp:
     def __init__(self, root: tk.Tk, port: int):
         self.root = root
         self.root.title(f"Claude Code Monitor  (:{port}/hooks)")
         self.root.wm_attributes("-topmost", True)
         self.root.resizable(True, True)
 
-        self._rows: dict[str, dict] = {}  # session_id -> {frame, status_var, detail_var}
+        self._col_widths = list(COL_WIDTHS)   # own copy, shared with header
+        self._rows: dict[str, dict] = {}
         self._build_ui()
         self._poll_queue()
 
@@ -105,34 +179,44 @@ class MonitorApp:
     # ------------------------------------------------------------------
 
     def _build_ui(self):
-        header = tk.Frame(self.root, bg="#222222")
-        header.pack(fill="x")
-        for text, width in zip(("Session ID", "状態", "詳細"), self.COL_WIDTHS):
-            tk.Label(
-                header, text=text, width=width // 8, anchor="w",
-                bg="#222222", fg="white", font=("Consolas", 10, "bold"),
-                padx=6, pady=4,
-            ).pack(side="left")
-        tk.Label(header, text="", width=8, bg="#222222").pack(side="left")
+        # Header row: resizable columns + fixed-width spacer for Delete column
+        header_row = tk.Frame(self.root, bg=HEADER_BG)
+        header_row.pack(fill="x")
+
+        self._header = ResizableHeader(
+            header_row, COL_NAMES, self._col_widths, self._on_col_resize,
+        )
+        self._header.pack(side="left", fill="x", expand=True)
+
+        tk.Label(header_row, text="", width=DELETE_COL_W // 8,
+                 bg=HEADER_BG).pack(side="left")
 
         # Scrollable body
-        self._canvas = tk.Canvas(self.root, bg="#1a1a1a", highlightthickness=0)
-        scrollbar = tk.Scrollbar(self.root, orient="vertical", command=self._canvas.yview)
-        self._canvas.configure(yscrollcommand=scrollbar.set)
+        self._scroll_canvas = tk.Canvas(self.root, bg=BG, highlightthickness=0)
+        scrollbar = tk.Scrollbar(self.root, orient="vertical",
+                                 command=self._scroll_canvas.yview)
+        self._scroll_canvas.configure(yscrollcommand=scrollbar.set)
         scrollbar.pack(side="right", fill="y")
-        self._canvas.pack(side="left", fill="both", expand=True)
+        self._scroll_canvas.pack(side="left", fill="both", expand=True)
 
-        self._body = tk.Frame(self._canvas, bg="#1a1a1a")
-        self._body_window = self._canvas.create_window((0, 0), window=self._body, anchor="nw")
+        self._body = tk.Frame(self._scroll_canvas, bg=BG)
+        self._body_win = self._scroll_canvas.create_window(
+            (0, 0), window=self._body, anchor="nw"
+        )
+        self._body.bind("<Configure>", lambda _e: self._scroll_canvas.configure(
+            scrollregion=self._scroll_canvas.bbox("all")
+        ))
+        self._scroll_canvas.bind("<Configure>", lambda e: self._scroll_canvas.itemconfig(
+            self._body_win, width=e.width
+        ))
 
-        self._body.bind("<Configure>", self._on_body_resize)
-        self._canvas.bind("<Configure>", self._on_canvas_resize)
+    # ------------------------------------------------------------------
+    # Column resize callback
+    # ------------------------------------------------------------------
 
-    def _on_body_resize(self, _event):
-        self._canvas.configure(scrollregion=self._canvas.bbox("all"))
-
-    def _on_canvas_resize(self, event):
-        self._canvas.itemconfig(self._body_window, width=event.width)
+    def _on_col_resize(self, col_idx: int, new_w: int):
+        for row in self._rows.values():
+            row["cells"][col_idx].configure(width=new_w)
 
     # ------------------------------------------------------------------
     # Queue polling
@@ -151,13 +235,10 @@ class MonitorApp:
         session_id = data.get("session_id")
         if not session_id:
             return
-
         result = event_to_state(data)
         if result is None:
             return
-
         status, detail = result
-
         if status == "__delete__":
             self._remove_row(session_id)
         else:
@@ -169,49 +250,48 @@ class MonitorApp:
     # Row management
     # ------------------------------------------------------------------
 
-    def _add_row(self, session_id: str):
-        frame = tk.Frame(self._body, bg="#1a1a1a", pady=self.ROW_PAD)
-        frame.pack(fill="x", padx=2)
+    def _make_cell(self, parent, col_idx: int, **label_kw) -> tuple[tk.Frame, tk.Label]:
+        cell = tk.Frame(parent, width=self._col_widths[col_idx],
+                        height=ROW_HEIGHT, bg=BG)
+        cell.pack_propagate(False)
+        cell.pack(side="left")
+        label = tk.Label(cell, bg=BG, anchor="w", padx=6,
+                         font=("Consolas", 10), **label_kw)
+        label.pack(fill="both", expand=True)
+        return cell, label
 
-        sid_label = tk.Label(
-            frame, text=session_id[:32], anchor="w",
-            width=self.COL_WIDTHS[0] // 8,
-            bg="#1a1a1a", fg="#cccccc", font=("Consolas", 10),
-            padx=6,
-        )
-        sid_label.pack(side="left")
+    def _add_row(self, session_id: str):
+        frame = tk.Frame(self._body, bg=BG)
+        frame.pack(fill="x", padx=2, pady=2)
+
+        cells: list[tk.Frame] = []
+
+        cell0, sid_lbl = self._make_cell(frame, 0, text=session_id[:40], fg="#cccccc")
+        cells.append(cell0)
 
         status_var = tk.StringVar()
-        status_color_var = {"color": "#888888"}
-        status_label = tk.Label(
-            frame, textvariable=status_var, anchor="w",
-            width=self.COL_WIDTHS[1] // 8,
-            bg="#1a1a1a", fg="#888888", font=("Consolas", 10),
-            padx=6,
-        )
-        status_label.pack(side="left")
+        cell1, status_lbl = self._make_cell(frame, 1, textvariable=status_var, fg="#888888")
+        cells.append(cell1)
 
         detail_var = tk.StringVar()
-        detail_label = tk.Label(
-            frame, textvariable=detail_var, anchor="w",
-            width=self.COL_WIDTHS[2] // 8,
-            bg="#1a1a1a", fg="#aaaaaa", font=("Consolas", 10),
-            padx=6,
-        )
-        detail_label.pack(side="left")
+        cell2, detail_lbl = self._make_cell(frame, 2, textvariable=detail_var, fg="#aaaaaa")
+        cells.append(cell2)
 
-        delete_btn = tk.Button(
-            frame, text="Delete", font=("Consolas", 9),
-            bg="#444444", fg="#cccccc", relief="flat", padx=6, pady=2,
+        # Delete button (fixed width, not resizable)
+        del_frame = tk.Frame(frame, width=DELETE_COL_W, height=ROW_HEIGHT, bg=BG)
+        del_frame.pack_propagate(False)
+        del_frame.pack(side="left", padx=4)
+        tk.Button(
+            del_frame, text="Delete", font=("Consolas", 9),
+            bg="#444444", fg="#cccccc", relief="flat",
             command=lambda sid=session_id: self._remove_row(sid),
-        )
-        delete_btn.pack(side="left", padx=4)
+        ).pack(fill="both", expand=True)
 
         self._rows[session_id] = {
             "frame": frame,
-            "status_label": status_label,
+            "cells": cells,
             "status_var": status_var,
-            "detail_label": detail_label,
+            "status_label": status_lbl,
             "detail_var": detail_var,
         }
 
@@ -232,12 +312,10 @@ class MonitorApp:
 # ---------------------------------------------------------------------------
 
 def main():
-    server_thread = threading.Thread(target=start_server, args=(PORT,), daemon=True)
-    server_thread.start()
-
+    threading.Thread(target=start_server, args=(PORT,), daemon=True).start()
     root = tk.Tk()
-    root.configure(bg="#1a1a1a")
-    root.geometry("840x300")
+    root.configure(bg=BG)
+    root.geometry("860x300")
     MonitorApp(root, PORT)
     root.mainloop()
 
