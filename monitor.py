@@ -19,7 +19,7 @@ def load_config():
     return {}
 
 CONFIG = load_config()
-PORT = CONFIG.get("port", 8080)
+PORT = CONFIG.get("port", 58080)
 
 # ---------------------------------------------------------------------------
 # State definitions
