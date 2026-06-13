@@ -20,6 +20,7 @@ def load_config():
 
 CONFIG = load_config()
 PORT = CONFIG.get("port", 58080)
+HOST = CONFIG.get("host", "127.0.0.1")
 
 # ---------------------------------------------------------------------------
 # State definitions
@@ -74,10 +75,10 @@ def receive_hook():
     return "", 200
 
 
-def start_server(port: int):
+def start_server(host: str, port: int):
     import logging
     logging.getLogger("werkzeug").setLevel(logging.ERROR)
-    flask_app.run(host="0.0.0.0", port=port, use_reloader=False)
+    flask_app.run(host=host, port=port, use_reloader=False)
 
 # ---------------------------------------------------------------------------
 # Resizable header
@@ -163,9 +164,9 @@ HEADER_BG = "#222222"
 
 
 class MonitorApp:
-    def __init__(self, root: tk.Tk, port: int):
+    def __init__(self, root: tk.Tk, host: str, port: int):
         self.root = root
-        self.root.title(f"Claude Code Monitor  (:{port}/hooks)")
+        self.root.title(f"Claude Code Monitor  ({host}:{port}/hooks)")
         self.root.wm_attributes("-topmost", True)
         self.root.resizable(True, True)
 
@@ -312,11 +313,11 @@ class MonitorApp:
 # ---------------------------------------------------------------------------
 
 def main():
-    threading.Thread(target=start_server, args=(PORT,), daemon=True).start()
+    threading.Thread(target=start_server, args=(HOST, PORT), daemon=True).start()
     root = tk.Tk()
     root.configure(bg=BG)
     root.geometry("860x300")
-    MonitorApp(root, PORT)
+    MonitorApp(root, HOST, PORT)
     root.mainloop()
 
 
