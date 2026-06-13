@@ -50,6 +50,10 @@ def event_to_state(data: dict) -> tuple[str, str] | None:
             return ("tool", tool_detail)
         case "PermissionRequest":
             return ("permission", tool_detail)
+        case "PostToolUse":
+            return ("working", "")
+        case "PermissionDenied":
+            return ("working", "")
         case "Stop":
             return ("waiting", f"Stop {datetime.now().strftime('%H:%M')}")
         case "StopFailure":
