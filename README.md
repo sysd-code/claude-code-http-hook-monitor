@@ -40,11 +40,12 @@ python -m venv .venv
     "UserPromptSubmit":  [{ "hooks": [{ "type": "http", "url": "http://localhost:58080/hooks" }] }],
     "PreToolUse":        [{ "hooks": [{ "type": "http", "url": "http://localhost:58080/hooks" }] }],
     "PermissionRequest": [{ "hooks": [{ "type": "http", "url": "http://localhost:58080/hooks" }] }],
-    "PostToolUse":       [{ "hooks": [{ "type": "http", "url": "http://localhost:58080/hooks" }] }],
-    "PermissionDenied":  [{ "hooks": [{ "type": "http", "url": "http://localhost:58080/hooks" }] }],
-    "Stop":              [{ "hooks": [{ "type": "http", "url": "http://localhost:58080/hooks" }] }],
-    "StopFailure":       [{ "hooks": [{ "type": "http", "url": "http://localhost:58080/hooks" }] }],
-    "SessionEnd":        [{ "hooks": [{ "type": "http", "url": "http://localhost:58080/hooks" }] }]
+    "PostToolUse":        [{ "hooks": [{ "type": "http", "url": "http://localhost:58080/hooks" }] }],
+    "PostToolUseFailure": [{ "hooks": [{ "type": "http", "url": "http://localhost:58080/hooks" }] }],
+    "PermissionDenied":   [{ "hooks": [{ "type": "http", "url": "http://localhost:58080/hooks" }] }],
+    "Stop":               [{ "hooks": [{ "type": "http", "url": "http://localhost:58080/hooks" }] }],
+    "StopFailure":        [{ "hooks": [{ "type": "http", "url": "http://localhost:58080/hooks" }] }],
+    "SessionEnd":         [{ "hooks": [{ "type": "http", "url": "http://localhost:58080/hooks" }] }]
   }
 }
 ```
@@ -129,11 +130,12 @@ Add the following to `~/.claude/settings.json`. Without this, no events will be 
     "UserPromptSubmit":  [{ "hooks": [{ "type": "http", "url": "http://localhost:58080/hooks" }] }],
     "PreToolUse":        [{ "hooks": [{ "type": "http", "url": "http://localhost:58080/hooks" }] }],
     "PermissionRequest": [{ "hooks": [{ "type": "http", "url": "http://localhost:58080/hooks" }] }],
-    "PostToolUse":       [{ "hooks": [{ "type": "http", "url": "http://localhost:58080/hooks" }] }],
-    "PermissionDenied":  [{ "hooks": [{ "type": "http", "url": "http://localhost:58080/hooks" }] }],
-    "Stop":              [{ "hooks": [{ "type": "http", "url": "http://localhost:58080/hooks" }] }],
-    "StopFailure":       [{ "hooks": [{ "type": "http", "url": "http://localhost:58080/hooks" }] }],
-    "SessionEnd":        [{ "hooks": [{ "type": "http", "url": "http://localhost:58080/hooks" }] }]
+    "PostToolUse":        [{ "hooks": [{ "type": "http", "url": "http://localhost:58080/hooks" }] }],
+    "PostToolUseFailure": [{ "hooks": [{ "type": "http", "url": "http://localhost:58080/hooks" }] }],
+    "PermissionDenied":   [{ "hooks": [{ "type": "http", "url": "http://localhost:58080/hooks" }] }],
+    "Stop":               [{ "hooks": [{ "type": "http", "url": "http://localhost:58080/hooks" }] }],
+    "StopFailure":        [{ "hooks": [{ "type": "http", "url": "http://localhost:58080/hooks" }] }],
+    "SessionEnd":         [{ "hooks": [{ "type": "http", "url": "http://localhost:58080/hooks" }] }]
   }
 }
 ```

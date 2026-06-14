@@ -52,7 +52,7 @@ SessionStart → waiting
 UserPromptSubmit → working
 PreToolUse → tool（詳細欄にツール名:コマンド）
 PermissionRequest → permission
-PostToolUse / PermissionDenied → working（許可待ち解除）
+PostToolUse / PostToolUseFailure / PermissionDenied → working（許可待ち解除）
 Stop / StopFailure → waiting
 SessionEnd → 行削除
 ```
@@ -68,9 +68,10 @@ SessionEnd → 行削除
     "UserPromptSubmit":  [{ "hooks": [{ "type": "http", "url": "http://localhost:58080/hooks" }] }],
     "PreToolUse":        [{ "hooks": [{ "type": "http", "url": "http://localhost:58080/hooks" }] }],
     "PermissionRequest": [{ "hooks": [{ "type": "http", "url": "http://localhost:58080/hooks" }] }],
-    "PostToolUse":       [{ "hooks": [{ "type": "http", "url": "http://localhost:58080/hooks" }] }],
-    "PermissionDenied":  [{ "hooks": [{ "type": "http", "url": "http://localhost:58080/hooks" }] }],
-    "Stop":              [{ "hooks": [{ "type": "http", "url": "http://localhost:58080/hooks" }] }],
+    "PostToolUse":        [{ "hooks": [{ "type": "http", "url": "http://localhost:58080/hooks" }] }],
+    "PostToolUseFailure": [{ "hooks": [{ "type": "http", "url": "http://localhost:58080/hooks" }] }],
+    "PermissionDenied":   [{ "hooks": [{ "type": "http", "url": "http://localhost:58080/hooks" }] }],
+    "Stop":               [{ "hooks": [{ "type": "http", "url": "http://localhost:58080/hooks" }] }],
     "StopFailure":       [{ "hooks": [{ "type": "http", "url": "http://localhost:58080/hooks" }] }],
     "SessionEnd":        [{ "hooks": [{ "type": "http", "url": "http://localhost:58080/hooks" }] }]
   }

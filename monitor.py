@@ -52,6 +52,8 @@ def event_to_state(data: dict) -> tuple[str, str] | None:
             return ("permission", tool_detail)
         case "PostToolUse":
             return ("working", "")
+        case "PostToolUseFailure":
+            return ("working", "")
         case "PermissionDenied":
             return ("working", "")
         case "Stop":
@@ -75,6 +77,9 @@ event_queue: queue.Queue = queue.Queue()
 @flask_app.route("/hooks", methods=["POST"])
 def receive_hook():
     data = request.get_json(force=True, silent=True) or {}
+    event_name = data.get("hook_event_name", "UNKNOWN")
+    session_id = data.get("session_id", "")[:12]
+    print(f"[HOOK] {event_name} | session={session_id}", flush=True)
     event_queue.put(data)
     return "", 200
 
