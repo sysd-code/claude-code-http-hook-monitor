@@ -1,3 +1,4 @@
+import argparse
 import json
 import queue
 import threading
@@ -19,8 +20,16 @@ def load_config():
     return {}
 
 CONFIG = load_config()
-PORT = CONFIG.get("port", 58080)
-HOST = CONFIG.get("host", "127.0.0.1")
+
+def _parse_args():
+    parser = argparse.ArgumentParser(description="Claude Code HTTP Hook Monitor")
+    parser.add_argument("--host", default=None, help="Bind host (e.g. 0.0.0.0)")
+    parser.add_argument("--port", type=int, default=None, help="Bind port")
+    return parser.parse_args()
+
+_args = _parse_args()
+PORT = _args.port if _args.port is not None else CONFIG.get("port", 58080)
+HOST = _args.host if _args.host is not None else CONFIG.get("host", "127.0.0.1")
 
 # ---------------------------------------------------------------------------
 # State definitions
