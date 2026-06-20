@@ -44,6 +44,8 @@ Claude Code → POST /hooks → Flask thread → event_queue → tkinter after()
 - `ResizableHeader` — Canvas ベースのヘッダー。カラム境界ドラッグで幅変更。`_col_widths` リストを `MonitorApp` と共有。
 - `MonitorApp._poll_queue()` — 100ms ごとにキューをドレインして `_process_event` を呼ぶ。`root.after()` で自己スケジュール。
 - `MonitorApp._add_row()` / `_update_row()` / `_remove_row()` — セッション行の追加・更新・削除。各行は `cells: list[Frame]` でカラム幅変更に対応。
+- `MonitorApp._toggle_compact()` — 詳細表示と簡易表示を切り替え。切り替え前のウィンドウサイズを `_prev_geometry` に保存し、戻るときに復元する。
+- `MonitorApp._refresh_compact()` — `_rows` の `status_key` を集計してステータスごとの件数ラベルを更新する。
 
 **セッション状態遷移**：
 

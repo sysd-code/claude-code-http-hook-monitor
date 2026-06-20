@@ -85,6 +85,15 @@ python -m venv .venv
 - **列幅変更**：ヘッダーのカラム境界をドラッグ
 - **行削除**：各行右端の Delete ボタン（`SessionEnd` イベントでも自動削除）
 - **ウィンドウ**：常に最前面表示
+- **簡易表示**：右上の「簡易表示」ボタンでステータスごとの件数のみを表示する小さいビューに切り替え。「詳細表示」ボタンで元のサイズ・位置に戻る
+
+```
+┌──────────────────────────────────────────────────────┐
+│                                          [詳細表示]   │
+│  ○ 入力待ち  ● 作業中  ● ツール  ⚠ 許可待ち  ✕ エラー │
+│      2           1        0          0        0       │
+└──────────────────────────────────────────────────────┘
+```
 
 ---
 
@@ -175,3 +184,12 @@ If you change `config.json`, restart the monitor and update the URL in `settings
 - **Resize columns**: Drag the column dividers in the header
 - **Delete a row**: Click the Delete button at the right of each row (rows are also removed automatically on `SessionEnd`)
 - **Window**: Always stays on top
+- **Compact mode**: Click the "簡易表示" button (top-right) to switch to a compact view showing only per-status session counts. Click "詳細表示" to return to the full view at the previous size and position.
+
+```
+┌──────────────────────────────────────────────────────┐
+│                                        [詳細表示]     │
+│  ○ Waiting  ● Working  ● Tool  ⚠ Permission  ✕ Error │
+│      2           1        0          0           0    │
+└──────────────────────────────────────────────────────┘
+```
