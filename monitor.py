@@ -191,6 +191,7 @@ class MonitorApp:
         self._col_widths = list(COL_WIDTHS)   # own copy, shared with header
         self._rows: dict[str, dict] = {}
         self._compact_mode = False
+        self._prev_geometry = "860x300"
         self._build_ui()
         self._poll_queue()
 
@@ -267,6 +268,7 @@ class MonitorApp:
     def _toggle_compact(self):
         self._compact_mode = not self._compact_mode
         if self._compact_mode:
+            self._prev_geometry = self.root.geometry()
             self._full_frame.pack_forget()
             self._compact_frame.pack(fill="both", expand=True)
             self._toggle_btn.configure(text="詳細表示")
@@ -276,7 +278,7 @@ class MonitorApp:
             self._compact_frame.pack_forget()
             self._full_frame.pack(fill="both", expand=True)
             self._toggle_btn.configure(text="簡易表示")
-            self.root.geometry("860x300")
+            self.root.geometry(self._prev_geometry)
 
     def _refresh_compact(self):
         counts: dict[str, int] = {k: 0 for k in STATUS_DEF}
