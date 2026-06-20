@@ -190,6 +190,7 @@ class MonitorApp:
 
         self._col_widths = list(COL_WIDTHS)   # own copy, shared with header
         self._rows: dict[str, dict] = {}
+        self._compact_mode = False
         self._build_ui()
         self._poll_queue()
 
@@ -198,8 +199,23 @@ class MonitorApp:
     # ------------------------------------------------------------------
 
     def _build_ui(self):
+        # Control bar (always visible)
+        ctrl_bar = tk.Frame(self.root, bg="#111111")
+        ctrl_bar.pack(fill="x", side="top")
+        self._toggle_btn = tk.Button(
+            ctrl_bar, text="簡易表示",
+            command=self._toggle_compact,
+            bg="#333333", fg="#cccccc",
+            font=("Consolas", 9), relief="flat", padx=8,
+        )
+        self._toggle_btn.pack(side="right", padx=4, pady=3)
+
+        # Full mode frame
+        self._full_frame = tk.Frame(self.root, bg=BG)
+        self._full_frame.pack(fill="both", expand=True)
+
         # Header row: resizable columns + fixed-width spacer for Delete column
-        header_row = tk.Frame(self.root, bg=HEADER_BG)
+        header_row = tk.Frame(self._full_frame, bg=HEADER_BG)
         header_row.pack(fill="x")
 
         self._header = ResizableHeader(
@@ -211,8 +227,8 @@ class MonitorApp:
                  bg=HEADER_BG).pack(side="left")
 
         # Scrollable body
-        self._scroll_canvas = tk.Canvas(self.root, bg=BG, highlightthickness=0)
-        scrollbar = tk.Scrollbar(self.root, orient="vertical",
+        self._scroll_canvas = tk.Canvas(self._full_frame, bg=BG, highlightthickness=0)
+        scrollbar = tk.Scrollbar(self._full_frame, orient="vertical",
                                  command=self._scroll_canvas.yview)
         self._scroll_canvas.configure(yscrollcommand=scrollbar.set)
         scrollbar.pack(side="right", fill="y")
@@ -228,6 +244,47 @@ class MonitorApp:
         self._scroll_canvas.bind("<Configure>", lambda e: self._scroll_canvas.itemconfig(
             self._body_win, width=e.width
         ))
+
+        # Compact mode frame (hidden initially)
+        self._compact_frame = tk.Frame(self.root, bg=BG)
+        self._compact_labels: dict[str, tk.Label] = {}
+        counts_row = tk.Frame(self._compact_frame, bg=BG)
+        counts_row.pack(expand=True, fill="both", pady=12)
+        for key, (label_text, color) in STATUS_DEF.items():
+            box = tk.Frame(counts_row, bg=BG, padx=16)
+            box.pack(side="left", expand=True)
+            tk.Label(box, text=label_text, fg=color, bg=BG,
+                     font=("Consolas", 10)).pack()
+            count_lbl = tk.Label(box, text="0", fg=color, bg=BG,
+                                 font=("Consolas", 30, "bold"))
+            count_lbl.pack()
+            self._compact_labels[key] = count_lbl
+
+    # ------------------------------------------------------------------
+    # Compact mode
+    # ------------------------------------------------------------------
+
+    def _toggle_compact(self):
+        self._compact_mode = not self._compact_mode
+        if self._compact_mode:
+            self._full_frame.pack_forget()
+            self._compact_frame.pack(fill="both", expand=True)
+            self._toggle_btn.configure(text="詳細表示")
+            self._refresh_compact()
+            self.root.geometry("700x130")
+        else:
+            self._compact_frame.pack_forget()
+            self._full_frame.pack(fill="both", expand=True)
+            self._toggle_btn.configure(text="簡易表示")
+            self.root.geometry("860x300")
+
+    def _refresh_compact(self):
+        counts: dict[str, int] = {k: 0 for k in STATUS_DEF}
+        for row in self._rows.values():
+            st = row.get("status_key", "waiting")
+            counts[st] = counts.get(st, 0) + 1
+        for key, lbl in self._compact_labels.items():
+            lbl.configure(text=str(counts.get(key, 0)))
 
     # ------------------------------------------------------------------
     # Column resize callback
@@ -312,19 +369,25 @@ class MonitorApp:
             "status_var": status_var,
             "status_label": status_lbl,
             "detail_var": detail_var,
+            "status_key": "waiting",
         }
 
     def _update_row(self, session_id: str, status: str, detail: str):
         row = self._rows[session_id]
+        row["status_key"] = status
         label_text, color = STATUS_DEF.get(status, ("?", "#888888"))
         row["status_var"].set(label_text)
         row["status_label"].configure(fg=color)
         row["detail_var"].set(detail)
+        if self._compact_mode:
+            self._refresh_compact()
 
     def _remove_row(self, session_id: str):
         row = self._rows.pop(session_id, None)
         if row:
             row["frame"].destroy()
+        if self._compact_mode:
+            self._refresh_compact()
 
 # ---------------------------------------------------------------------------
 # Entry point
