@@ -254,9 +254,9 @@ class MonitorApp:
             box = tk.Frame(counts_row, bg=BG, padx=16)
             box.pack(side="left", expand=True)
             tk.Label(box, text=label_text, fg=color, bg=BG,
-                     font=("Consolas", 10)).pack()
+                     font=("Consolas", 8)).pack()
             count_lbl = tk.Label(box, text="0", fg=color, bg=BG,
-                                 font=("Consolas", 30, "bold"))
+                                 font=("Consolas", 20, "bold"))
             count_lbl.pack()
             self._compact_labels[key] = count_lbl
 
@@ -271,7 +271,7 @@ class MonitorApp:
             self._compact_frame.pack(fill="both", expand=True)
             self._toggle_btn.configure(text="詳細表示")
             self._refresh_compact()
-            self.root.geometry("700x130")
+            self.root.geometry("700x100")
         else:
             self._compact_frame.pack_forget()
             self._full_frame.pack(fill="both", expand=True)
