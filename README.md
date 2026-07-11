@@ -86,6 +86,7 @@ python -m venv .venv
 - **行削除**：各行右端の Delete ボタン（`SessionEnd` イベントでも自動削除）
 - **ウィンドウ**：常に最前面表示
 - **簡易表示**：右上の「簡易表示」ボタンでステータスごとの件数のみを表示する小さいビューに切り替え。「詳細表示」ボタンで元のサイズ・位置に戻る
+- **通知音**：コントロールバーの「許可待ちで音を鳴らす」チェックボックス（デフォルト OFF）を有効にすると、セッションが新規に「⚠ 許可待ち」状態になった瞬間にシステムベル音を鳴らす
 
 ```
 ┌──────────────────────────────────────────────────────┐
@@ -185,6 +186,7 @@ If you change `config.json`, restart the monitor and update the URL in `settings
 - **Delete a row**: Click the Delete button at the right of each row (rows are also removed automatically on `SessionEnd`)
 - **Window**: Always stays on top
 - **Compact mode**: Click the "簡易表示" button (top-right) to switch to a compact view showing only per-status session counts. Click "詳細表示" to return to the full view at the previous size and position.
+- **Sound notification**: Enable the "許可待ちで音を鳴らす" checkbox in the control bar (off by default) to play a system bell whenever a session newly enters the "⚠ Permission" state.
 
 ```
 ┌──────────────────────────────────────────────────────┐

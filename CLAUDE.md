@@ -46,6 +46,7 @@ Claude Code → POST /hooks → Flask thread → event_queue → tkinter after()
 - `MonitorApp._add_row()` / `_update_row()` / `_remove_row()` — セッション行の追加・更新・削除。各行は `cells: list[Frame]` でカラム幅変更に対応。
 - `MonitorApp._toggle_compact()` — 詳細表示と簡易表示を切り替え。切り替え前のウィンドウサイズを `_prev_geometry` に保存し、戻るときに復元する。
 - `MonitorApp._refresh_compact()` — `_rows` の `status_key` を集計してステータスごとの件数ラベルを更新する。
+- `MonitorApp._sound_enabled` — コントロールバーの「許可待ちで音を鳴らす」チェックボックスと連動する `tk.BooleanVar`（デフォルト `False`）。`_update_row()` は遷移前の `status_key` と比較し、新規に `permission` 状態になった時だけ `root.bell()`（tkinter 標準・OS 非依存）で通知音を鳴らす。
 
 **セッション状態遷移**：
 

@@ -192,6 +192,7 @@ class MonitorApp:
         self._rows: dict[str, dict] = {}
         self._compact_mode = False
         self._prev_geometry = "860x300"
+        self._sound_enabled = tk.BooleanVar(value=False)
         self._build_ui()
         self._poll_queue()
 
@@ -210,6 +211,14 @@ class MonitorApp:
             font=("Consolas", 9), relief="flat", padx=8,
         )
         self._toggle_btn.pack(side="right", padx=4, pady=3)
+
+        tk.Checkbutton(
+            ctrl_bar, text="許可待ちで音を鳴らす",
+            variable=self._sound_enabled,
+            bg="#111111", fg="#cccccc", selectcolor="#333333",
+            activebackground="#111111", activeforeground="#cccccc",
+            font=("Consolas", 9),
+        ).pack(side="right", padx=4, pady=3)
 
         # Full mode frame
         self._full_frame = tk.Frame(self.root, bg=BG)
@@ -376,11 +385,14 @@ class MonitorApp:
 
     def _update_row(self, session_id: str, status: str, detail: str):
         row = self._rows[session_id]
+        prev_status = row["status_key"]
         row["status_key"] = status
         label_text, color = STATUS_DEF.get(status, ("?", "#888888"))
         row["status_var"].set(label_text)
         row["status_label"].configure(fg=color)
         row["detail_var"].set(detail)
+        if status == "permission" and prev_status != "permission" and self._sound_enabled.get():
+            self.root.bell()
         if self._compact_mode:
             self._refresh_compact()
 
